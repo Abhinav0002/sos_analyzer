@@ -1,5 +1,5 @@
 """
-Main SOS Report Analyzer
+Main SOS Report Analyzer with Advanced Features
 """
 from pathlib import Path
 from typing import List, Dict
@@ -13,15 +13,29 @@ from analyzers.raid_analyzer import RAIDAnalyzer
 from analyzers.ceph_analyzer import CephAnalyzer
 from analyzers.base_analyzer import Finding
 
+# Import new advanced features
+from trend_analyzer import TrendAnalyzer
+from reports_generator import ReportGenerator
+from performance_metrics import PerformanceMetrics
+from ml_analyzer import MLAnalyzer
+
 
 class SOSAnalyzer:
-    """Main analyzer orchestrator"""
+    """Main analyzer orchestrator with advanced features"""
 
-    def __init__(self, sos_path: str):
+    def __init__(self, sos_path: str, enable_advanced_features: bool = True):
         self.sos_path = sos_path
         self.parser = None
         self.findings: List[Finding] = []
         self.summary: Dict = {}
+        self.enable_advanced_features = enable_advanced_features
+
+        # Initialize advanced features
+        if self.enable_advanced_features:
+            self.trend_analyzer = TrendAnalyzer()
+            self.report_generator = ReportGenerator()
+            self.performance_metrics = PerformanceMetrics()
+            self.ml_analyzer = MLAnalyzer()
 
     def analyze(self) -> Dict:
         """Run all analyzers and return results"""
@@ -56,6 +70,10 @@ class SOSAnalyzer:
         # Generate summary
         self._generate_summary()
 
+        # Run advanced features if enabled
+        if self.enable_advanced_features:
+            self._run_advanced_analysis()
+
         return self.get_results()
 
     def _generate_summary(self):
@@ -87,6 +105,50 @@ class SOSAnalyzer:
             'high_issues': severity_counts['HIGH']
         }
 
+    def _run_advanced_analysis(self):
+        """Run advanced analysis features"""
+        findings_dict = [f.to_dict() for f in self.findings]
+
+        print("\nRunning advanced analysis...")
+
+        # Add to trend analysis
+        self.trend_analyzer.add_analysis(
+            findings_dict,
+            metadata={'hostname': self.parser.hostname, 'sos_path': str(self.sos_path)}
+        )
+
+        # Calculate performance metrics
+        self.performance_metrics.add_metrics(
+            findings_dict,
+            metadata={'hostname': self.parser.hostname}
+        )
+
+        # Add to ML training data
+        self.ml_analyzer.add_training_sample(
+            findings_dict,
+            metadata={'hostname': self.parser.hostname}
+        )
+
+        # Get ML insights
+        ml_insights = self.ml_analyzer.get_ml_insights(findings_dict)
+
+        # Get performance summary
+        perf_summary = self.performance_metrics.get_performance_summary()
+
+        # Get trend patterns
+        trend_patterns = self.trend_analyzer.detect_patterns()
+
+        # Add to summary
+        self.summary['advanced_features'] = {
+            'health_score': self.performance_metrics.calculate_health_score(findings_dict),
+            'risk_level': perf_summary.get('latest_risk_level', 'UNKNOWN'),
+            'ml_insights': ml_insights,
+            'performance_summary': perf_summary,
+            'trend_patterns': trend_patterns
+        }
+
+        print("  Advanced analysis complete")
+
     def get_results(self) -> Dict:
         """Get analysis results"""
         return {
@@ -105,6 +167,47 @@ class SOSAnalyzer:
 
         print(f"Results saved to: {output_file}")
 
+    def generate_report(
+        self,
+        format: str = 'html',
+        output_path: str = None,
+        title: str = None
+    ):
+        """
+        Generate formatted report.
+
+        Args:
+            format: Report format ('html', 'pdf', 'text')
+            output_path: Path to save the report
+            title: Custom report title
+        """
+        if not self.enable_advanced_features:
+            print("Advanced features not enabled. Cannot generate report.")
+            return
+
+        findings_dict = [f.to_dict() for f in self.findings]
+
+        if not title:
+            title = f"SOS Report Analysis - {self.parser.hostname}"
+
+        if not output_path:
+            from datetime import datetime
+            timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+            output_path = f"report_{timestamp}.{format}"
+
+        print(f"\nGenerating {format.upper()} report...")
+
+        if format == 'html':
+            self.report_generator.generate_html_report(findings_dict, output_path, title)
+        elif format == 'pdf':
+            success = self.report_generator.generate_pdf_report(findings_dict, output_path, title)
+            if not success:
+                print("PDF generation failed, HTML report generated instead")
+        elif format == 'text':
+            self.report_generator.generate_text_report(findings_dict, output_path, title)
+        else:
+            print(f"Unknown format: {format}")
+
     def print_summary(self):
         """Print summary to console"""
         print("\n" + "="*60)
@@ -120,6 +223,29 @@ class SOSAnalyzer:
         print("\nCategory Breakdown:")
         for category, count in self.summary['category_counts'].items():
             print(f"  {category}: {count}")
+
+        # Print advanced features summary if enabled
+        if self.enable_advanced_features and 'advanced_features' in self.summary:
+            adv = self.summary['advanced_features']
+            print("\n" + "="*60)
+            print("ADVANCED ANALYSIS")
+            print("="*60)
+            print(f"Health Score: {adv['health_score']}/100")
+            print(f"Risk Level: {adv['risk_level']}")
+
+            # ML Insights
+            ml_insights = adv.get('ml_insights', {})
+            anomalies = ml_insights.get('anomaly_detection', {})
+
+            if anomalies.get('status') == 'anomalies_detected':
+                print(f"\n⚠️  Anomalies Detected: {len(anomalies.get('detected_anomalies', []))}")
+                print(f"   Anomaly Score: {anomalies.get('anomaly_score', 0)}")
+
+            predictions = ml_insights.get('failure_predictions', {})
+            if predictions.get('failure_predictions'):
+                print(f"\n⚠️  Failure Predictions: {len(predictions['failure_predictions'])}")
+                for pred in predictions['failure_predictions'][:3]:
+                    print(f"   - {pred['type']}: {pred['probability']} probability")
 
         print("\n" + "="*60)
 
@@ -152,13 +278,24 @@ if __name__ == '__main__':
     import sys
 
     if len(sys.argv) < 2:
-        print("Usage: python analyzer.py <sos_report_path> [output_json]")
+        print("Usage: python analyzer.py <sos_report_path> [output_json] [--report-format html|pdf|text]")
         sys.exit(1)
 
     sos_path = sys.argv[1]
-    output_json = sys.argv[2] if len(sys.argv) > 2 else 'analysis_results.json'
+    output_json = sys.argv[2] if len(sys.argv) > 2 and not sys.argv[2].startswith('--') else 'analysis_results.json'
 
-    analyzer = SOSAnalyzer(sos_path)
+    # Check for report format argument
+    report_format = None
+    if '--report-format' in sys.argv:
+        idx = sys.argv.index('--report-format')
+        if idx + 1 < len(sys.argv):
+            report_format = sys.argv[idx + 1]
+
+    analyzer = SOSAnalyzer(sos_path, enable_advanced_features=True)
     analyzer.analyze()
     analyzer.print_summary()
     analyzer.save_results(output_json)
+
+    # Generate report if requested
+    if report_format:
+        analyzer.generate_report(format=report_format)
