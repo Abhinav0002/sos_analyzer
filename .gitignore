@@ -1,0 +1,138 @@
+# ============================================================================
+# SOS Report Analyzer - Git Ignore File
+# ============================================================================
+
+# ============================================================================
+# Python
+# ============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Unit test / coverage
+htmlcov/
+.tox/
+.coverage
+.coverage.*
+.cache
+.pytest_cache/
+nosetests.xml
+coverage.xml
+
+# ============================================================================
+# SOS Report Analyzer Specific
+# ============================================================================
+
+# Extracted SOS reports (can be large and regenerated)
+sos_extracted/
+sosreport-*/
+
+# Analysis results (can be regenerated)
+*_results.json
+*_analysis.json
+test_results.json
+analysis_results.json
+ceph_analysis_results.json
+
+# Downloaded SOS reports (users provide their own)
+*.tar.gz
+*.tar.xz
+*.tar.bz2
+*.tar
+*.zip
+
+# Temporary files
+*.tmp
+*.temp
+
+# ============================================================================
+# IDE / Editor
+# ============================================================================
+.vscode/
+.idea/
+*.iml
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
+*~
+
+# ============================================================================
+# OS Specific
+# ============================================================================
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+
+# Windows
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+.directory
+
+# ============================================================================
+# Security / Credentials (NEVER commit these!)
+# ============================================================================
+.ssh/
+id_rsa
+id_rsa.pub
+id_ed25519
+id_ed25519.pub
+*.pem
+*.key
+.env
+.env.local
+credentials.json
+secrets.json
+
+# ============================================================================
+# Streamlit
+# ============================================================================
+.streamlit/
+
+# ============================================================================
+# Logs
+# ============================================================================
+*.log
+logs/
+
+# ============================================================================
+# Backup files
+# ============================================================================
+*.bak
+*.backup
+*.old
+
+# ============================================================================
+# Temporary scripts (from parent directory)
+# ============================================================================
+GIT_*
+git_commit_*
